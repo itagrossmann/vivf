@@ -292,11 +292,12 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
   const target = await db.get<{
     id: string;
     name: string;
+    email: string;
     role: RoleId;
     is_system_admin: number;
     is_active: number;
   }>(
-    'SELECT id, name, role, is_system_admin, is_active FROM users WHERE id = ? AND org_id = ?',
+    'SELECT id, name, email, role, is_system_admin, is_active FROM users WHERE id = ? AND org_id = ?',
     String(req.params.id),
     req.user!.orgId
   );
@@ -306,8 +307,39 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     return;
   }
 
-  const { name, role, isSystemAdmin, title, phone, address, isActive, customPermissions, newPassword } =
-    req.body ?? {};
+  const {
+    name,
+    email,
+    role,
+    isSystemAdmin,
+    title,
+    phone,
+    address,
+    isActive,
+    customPermissions,
+    newPassword,
+  } = req.body ?? {};
+
+  let nextEmail: string | null = null;
+  if (email !== undefined) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      res.status(400).json({ error: 'Ange en giltig e-postadress.' });
+      return;
+    }
+    if (normalizedEmail !== target.email.toLowerCase()) {
+      const duplicate = await db.get<{ id: string }>(
+        'SELECT id FROM users WHERE LOWER(email) = ? AND id != ?',
+        normalizedEmail,
+        target.id
+      );
+      if (duplicate) {
+        res.status(409).json({ error: 'En annan användare använder redan denna e-postadress.' });
+        return;
+      }
+    }
+    nextEmail = normalizedEmail;
+  }
   if (
     newPassword !== undefined &&
     String(newPassword).trim() !== '' &&
@@ -380,6 +412,7 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
   await db.run(
     `UPDATE users
      SET name = COALESCE(?, name),
+         email = COALESCE(?, email),
          password_hash = COALESCE(?, password_hash),
          role = ?,
          is_system_admin = ?,
@@ -390,6 +423,7 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
          custom_permissions_json = COALESCE(?, custom_permissions_json)
      WHERE id = ? AND org_id = ?`,
     name ? String(name).trim() : null,
+    nextEmail,
     nextPasswordHash,
     nextRole,
     nextSysAdmin,
@@ -402,6 +436,15 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     target.id,
     req.user!.orgId
   );
+
+  if (nextEmail && nextEmail !== target.email.toLowerCase()) {
+    await db.run(
+      'UPDATE invitations SET email = ? WHERE org_id = ? AND LOWER(email) = ? AND accepted_at IS NULL',
+      nextEmail,
+      req.user!.orgId,
+      target.email.toLowerCase()
+    );
+  }
 
   await logActivity({
     orgId: req.user!.orgId,

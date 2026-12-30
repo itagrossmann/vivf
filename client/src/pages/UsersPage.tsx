@@ -80,6 +80,7 @@ export const UsersPage: React.FC = () => {
   const [editingUser, setEditingUser] = useState<OrgUser | null>(null);
   const [editForm, setEditForm] = useState<{
     name: string;
+    email: string;
     role: RoleId;
     isSystemAdmin: boolean;
     title: string;
@@ -170,6 +171,7 @@ export const UsersPage: React.FC = () => {
     setEditingUser(u);
     setEditForm({
       name: u.name,
+      email: u.email,
       role: u.role === 'admin' ? 'member' : u.role,
       isSystemAdmin: u.isSystemAdmin,
       title: u.title || '',
@@ -241,6 +243,7 @@ export const UsersPage: React.FC = () => {
         method: 'PUT',
         body: JSON.stringify({
           name: editForm.name,
+          email: editForm.email,
           role: editForm.role,
           isSystemAdmin: editForm.isSystemAdmin,
           title: editForm.title,
@@ -1048,6 +1051,18 @@ export const UsersPage: React.FC = () => {
                     required
                     value={editForm.name}
                     onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    E-postadress
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={editForm.email}
+                    onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm"
                   />
                 </div>
