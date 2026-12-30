@@ -125,10 +125,12 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
   const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
   const [faqForm, setFaqForm] = useState({ category: 'Fastighet & Bygge', question: '', answer: '' });
 
-  // Archive link form
+  // Archive link form & filters
   const [showArchiveForm, setShowArchiveForm] = useState(false);
   const [editingArchiveId, setEditingArchiveId] = useState<string | null>(null);
   const [uploadingArchiveFile, setUploadingArchiveFile] = useState(false);
+  const [archiveSectionFilter, setArchiveSectionFilter] = useState<'all' | 'stadgar' | 'arsarkiv'>('all');
+  const [archiveYearFilter, setArchiveYearFilter] = useState<string>('all');
   const [archiveForm, setArchiveForm] = useState({
     section: 'arsarkiv' as 'stadgar' | 'arsarkiv',
     year: String(new Date().getFullYear()),
@@ -2134,72 +2136,159 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
             </form>
           )}
 
-          <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs divide-y divide-slate-100">
-            {data.archiveLinks.map((link) => {
-              const groupKey = `${link.section}::${link.year || ''}`;
-              const groupItems = data.archiveLinks.filter(
-                (l) => `${l.section}::${l.year || ''}` === groupKey
-              );
-              const gIdx = groupItems.findIndex((l) => l.id === link.id);
-              return (
-                <div
-                  key={link.id}
-                  className="px-6 py-4 flex items-center justify-between gap-4"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 font-bold text-slate-700">
-                        {link.section === 'stadgar' ? 'Övrigt' : `Årsstämma ${link.year}`}
-                      </span>
-                      {link.document_id && (
-                        <span className="text-emerald-700 font-semibold">Kopplad uppladdad fil</span>
-                      )}
+          {/* Filter bar: Alla / Övrigt / Årsstämma + År */}
+          {(() => {
+            const ovrigtCount = data.archiveLinks.filter((l) => l.section === 'stadgar').length;
+            const arsstammaCount = data.archiveLinks.filter((l) => l.section === 'arsarkiv').length;
+            const archiveYears = Array.from(
+              new Set(
+                data.archiveLinks
+                  .filter((l) => l.section === 'arsarkiv' && l.year)
+                  .map((l) => String(l.year))
+              )
+            ).sort((a, b) => b.localeCompare(a));
+
+            const filteredArchiveLinks = data.archiveLinks.filter((link) => {
+              if (archiveSectionFilter === 'stadgar' && link.section !== 'stadgar') return false;
+              if (archiveSectionFilter === 'arsarkiv' && link.section !== 'arsarkiv') return false;
+              if (archiveSectionFilter !== 'stadgar' && archiveYearFilter !== 'all') {
+                return link.section === 'arsarkiv' && String(link.year || '') === archiveYearFilter;
+              }
+              return true;
+            });
+
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { id: 'all', label: 'Alla', count: data.archiveLinks.length },
+                      { id: 'stadgar', label: 'Övrigt', count: ovrigtCount },
+                      { id: 'arsarkiv', label: 'Årsstämma', count: arsstammaCount },
+                    ].map((f) => {
+                      const active = archiveSectionFilter === f.id;
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => {
+                            const next = f.id as 'all' | 'stadgar' | 'arsarkiv';
+                            setArchiveSectionFilter(next);
+                            if (next === 'stadgar') setArchiveYearFilter('all');
+                          }}
+                          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors cursor-pointer ${
+                            active
+                              ? 'bg-[#0D2C2B] text-white border-[#0D2C2B] shadow-xs'
+                              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          }`}
+                        >
+                          <span>{f.label}</span>
+                          <span
+                            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                              active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                            }`}
+                          >
+                            {f.count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {archiveSectionFilter !== 'stadgar' && archiveYears.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <label className="text-xs font-semibold text-slate-600">År:</label>
+                      <select
+                        value={archiveYearFilter}
+                        onChange={(e) => setArchiveYearFilter(e.target.value)}
+                        className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0D2C2B]/20"
+                      >
+                        <option value="all">Alla år</option>
+                        {archiveYears.map((yr) => (
+                          <option key={yr} value={yr}>
+                            {yr}
+                          </option>
+                        ))}
+                      </select>
                     </div>
-                    <div className="font-semibold text-sm text-slate-900 mt-1">{link.title}</div>
-                    {link.description && (
-                      <div className="text-xs text-slate-500">{link.description}</div>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => startEditArchive(link)}
-                      title="Redigera dokument"
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={gIdx <= 0}
-                      onClick={() => handleMoveArchive(link, -1)}
-                      title="Flytta upp"
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={gIdx >= groupItems.length - 1}
-                      onClick={() => handleMoveArchive(link, 1)}
-                      title="Flytta ner"
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteArchive(link.id)}
-                      title="Ta bort"
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
+                  )}
                 </div>
-              );
-            })}
-          </div>
+
+                <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs divide-y divide-slate-100">
+                  {filteredArchiveLinks.length === 0 ? (
+                    <div className="px-6 py-10 text-center text-sm text-slate-500">
+                      Inga dokument matchar valt filter.
+                    </div>
+                  ) : (
+                    filteredArchiveLinks.map((link) => {
+                      const groupKey = `${link.section}::${link.year || ''}`;
+                      const groupItems = data.archiveLinks.filter(
+                        (l) => `${l.section}::${l.year || ''}` === groupKey
+                      );
+                      const gIdx = groupItems.findIndex((l) => l.id === link.id);
+                      return (
+                        <div
+                          key={link.id}
+                          className="px-6 py-4 flex items-center justify-between gap-4"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 text-xs">
+                              <span className="px-2 py-0.5 rounded-full bg-slate-100 font-bold text-slate-700">
+                                {link.section === 'stadgar' ? 'Övrigt' : `Årsstämma ${link.year}`}
+                              </span>
+                              {link.document_id && (
+                                <span className="text-emerald-700 font-semibold">Kopplad uppladdad fil</span>
+                              )}
+                            </div>
+                            <div className="font-semibold text-sm text-slate-900 mt-1">{link.title}</div>
+                            {link.description && (
+                              <div className="text-xs text-slate-500">{link.description}</div>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => startEditArchive(link)}
+                              title="Redigera dokument"
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={gIdx <= 0}
+                              onClick={() => handleMoveArchive(link, -1)}
+                              title="Flytta upp"
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <ArrowUp className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={gIdx >= groupItems.length - 1}
+                              onClick={() => handleMoveArchive(link, 1)}
+                              title="Flytta ner"
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer"
+                            >
+                              <ArrowDown className="h-4 w-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteArchive(link.id)}
+                              title="Ta bort"
+                              className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 cursor-pointer"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            );
+          })()}
         </div>
       )}
     </div>
