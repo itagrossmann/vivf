@@ -6,7 +6,7 @@ import { apiRequest } from '../api';
 import { ROLE_LABELS, type RoleId } from '../types';
 
 export const LoginPage: React.FC = () => {
-  const { login, demoLogin } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -19,19 +19,6 @@ export const LoginPage: React.FC = () => {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate('/app');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kunde inte logga in.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleQuickLogin = async () => {
-    setError('');
-    setSubmitting(true);
-    try {
-      await demoLogin();
       navigate('/app');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Kunde inte logga in.');
@@ -107,22 +94,7 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-5 pt-5 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={handleQuickLogin}
-              disabled={submitting}
-              className="w-full py-2.5 px-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-medium text-sm hover:bg-emerald-100 transition-colors cursor-pointer"
-            >
-              Snabbinloggning: Ordförande (Håkan Jonsson)
-            </button>
-          </div>
-
-          <p className="mt-5 text-center text-xs text-slate-500 leading-relaxed">
-            Saknar du inloggning? Kontakta styrelsen så skickar vi en personlig inbjudningslänk.
-          </p>
-
-          <div className="mt-4 text-center">
+          <div className="mt-5 pt-5 border-t border-slate-200 text-center">
             <Link
               to="/"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-800 hover:underline"

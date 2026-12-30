@@ -70,8 +70,12 @@ authRouter.post('/login', async (req, res) => {
   res.json({ user: authUser, token });
 });
 
-// Quick VIVF login helper (for testing board roles in VIVF)
+// Quick VIVF login helper (disabled in production)
 authRouter.post('/demo-login', async (req, res) => {
+  if (process.env.NODE_ENV === 'production') {
+    res.status(403).json({ error: 'Snabbinloggning är avstängd i produktion.' });
+    return;
+  }
   const { email } = req.body ?? {};
   const targetEmail = email ? String(email).trim().toLowerCase() : VIVF_DEMO_EMAIL;
 
