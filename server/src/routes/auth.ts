@@ -37,7 +37,11 @@ authRouter.post('/login', async (req, res) => {
     org_id: string;
     password_hash: string;
     is_active: number;
-  }>('SELECT id, org_id, password_hash, is_active FROM users WHERE email = ?', normalizedEmail);
+    can_login: number;
+  }>(
+    'SELECT id, org_id, password_hash, is_active, can_login FROM users WHERE email = ?',
+    normalizedEmail
+  );
 
   if (!row || !verifyPassword(String(password), row.password_hash)) {
     res.status(401).json({ error: 'Felaktig e-postadress eller lösenord.' });
@@ -47,6 +51,13 @@ authRouter.post('/login', async (req, res) => {
   if (!row.is_active) {
     res.status(403).json({
       error: 'Ditt konto är inaktiverat. Kontakta föreningens administratör.',
+    });
+    return;
+  }
+
+  if (!row.can_login) {
+    res.status(403).json({
+      error: 'Inloggning är avstängd för detta konto. Kontakta föreningens administratör.',
     });
     return;
   }
@@ -64,15 +75,15 @@ authRouter.post('/demo-login', async (req, res) => {
   const { email } = req.body ?? {};
   const targetEmail = email ? String(email).trim().toLowerCase() : VIVF_DEMO_EMAIL;
 
-  const row = await db.get<{ id: string; org_id: string; is_active: number }>(
-    `SELECT id, org_id, is_active FROM users
+  const row = await db.get<{ id: string; org_id: string; is_active: number; can_login: number }>(
+    `SELECT id, org_id, is_active, can_login FROM users
      WHERE email = ? AND org_id = ?`,
     targetEmail,
     VIVF_ORG_ID
   );
 
-  if (!row || !row.is_active) {
-    res.status(404).json({ error: 'VIVF-kontot hittades inte eller är inaktiverat.' });
+  if (!row || !row.is_active || !row.can_login) {
+    res.status(404).json({ error: 'VIVF-kontot hittades inte, är inaktiverat eller har inloggning avstängd.' });
     return;
   }
 
@@ -178,6 +189,7 @@ authRouter.post('/invite/:token/accept', async (req, res) => {
            password_hash = ?,
            phone = COALESCE(?, phone),
            is_active = 1,
+           can_login = 1,
            last_login_at = ?
        WHERE id = ?`,
       String(name).trim(),

@@ -38,10 +38,11 @@ usersRouter.get('/', requirePermission('users:view'), async (req, res) => {
     address: string | null;
     custom_permissions_json: string | null;
     is_active: number;
+    can_login: number;
     last_login_at: string | null;
     created_at: string;
   }>(
-    `SELECT id, name, email, role, is_system_admin, title, phone, address, custom_permissions_json, is_active, last_login_at, created_at
+    `SELECT id, name, email, role, is_system_admin, title, phone, address, custom_permissions_json, is_active, can_login, last_login_at, created_at
      FROM users
      WHERE org_id = ?
      ORDER BY LOWER(name) ASC`,
@@ -74,6 +75,7 @@ usersRouter.get('/', requirePermission('users:view'), async (req, res) => {
         phone: u.phone,
         address: u.address,
         isActive: Boolean(u.is_active),
+        canLogin: Boolean(u.can_login),
         lastLoginAt: u.last_login_at,
         createdAt: u.created_at,
         customPermissions,
@@ -296,8 +298,9 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     role: RoleId;
     is_system_admin: number;
     is_active: number;
+    can_login: number;
   }>(
-    'SELECT id, name, email, role, is_system_admin, is_active FROM users WHERE id = ? AND org_id = ?',
+    'SELECT id, name, email, role, is_system_admin, is_active, can_login FROM users WHERE id = ? AND org_id = ?',
     String(req.params.id),
     req.user!.orgId
   );
@@ -316,6 +319,7 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     phone,
     address,
     isActive,
+    canLogin,
     customPermissions,
     newPassword,
   } = req.body ?? {};
@@ -362,19 +366,20 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
   const nextSysAdmin =
     isSystemAdmin !== undefined ? (isSystemAdmin ? 1 : 0) : currentSysAdmin ? 1 : 0;
   const nextActive = isActive !== undefined ? (isActive ? 1 : 0) : target.is_active;
+  const nextCanLogin = canLogin !== undefined ? (canLogin ? 1 : 0) : target.can_login;
 
-  // Prevent removing or deactivating the last active system admin
-  if (currentSysAdmin && (nextSysAdmin === 0 || nextActive === 0)) {
+  // Prevent removing, deactivating, or disabling login for the last active system admin
+  if (currentSysAdmin && (nextSysAdmin === 0 || nextActive === 0 || nextCanLogin === 0)) {
     const adminCount =
       (
         await db.get<{ c: number }>(
-          "SELECT COUNT(*) AS c FROM users WHERE org_id = ? AND (is_system_admin = 1 OR role = 'admin') AND is_active = 1",
+          "SELECT COUNT(*) AS c FROM users WHERE org_id = ? AND (is_system_admin = 1 OR role = 'admin') AND is_active = 1 AND can_login = 1",
           req.user!.orgId
         )
       )?.c ?? 0;
     if (adminCount <= 1) {
       res.status(400).json({
-        error: 'Föreningen måste ha minst en aktiv Systemadmin.',
+        error: 'Föreningen måste ha minst en aktiv Systemadmin med inloggning aktiverad.',
       });
       return;
     }
@@ -420,6 +425,7 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
          phone = COALESCE(?, phone),
          address = CASE WHEN ? = 1 THEN ? ELSE address END,
          is_active = ?,
+         can_login = ?,
          custom_permissions_json = COALESCE(?, custom_permissions_json)
      WHERE id = ? AND org_id = ?`,
     name ? String(name).trim() : null,
@@ -432,6 +438,7 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     address !== undefined ? 1 : 0,
     address ? String(address).trim() : null,
     nextActive,
+    nextCanLogin,
     customJson ?? null,
     target.id,
     req.user!.orgId
@@ -455,7 +462,7 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
       : `Uppdaterade behörigheter för ${target.name}`,
     entityType: 'user',
     entityId: target.id,
-    details: `Roll: ${nextRole}${nextSysAdmin ? ' · Systemadmin' : ''}${nextActive ? '' : ' (Inaktiverad)'}`,
+    details: `Roll: ${nextRole}${nextSysAdmin ? ' · Systemadmin' : ''}${nextActive ? '' : ' (Inaktiverad)'}${nextCanLogin ? '' : ' (Inloggning avstängd)'}`,
   });
 
   res.json({ ok: true });

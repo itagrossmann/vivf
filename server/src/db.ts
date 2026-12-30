@@ -229,6 +229,7 @@ const SCHEMA_STATEMENTS = [
     address TEXT,
     custom_permissions_json TEXT,
     is_active INTEGER NOT NULL DEFAULT 1,
+    can_login INTEGER NOT NULL DEFAULT 1,
     last_login_at TEXT,
     created_at TEXT NOT NULL
   )`,
@@ -529,6 +530,7 @@ export async function initDatabase(): Promise<void> {
   await ensureColumn('website_submissions', 'updated_at', 'TEXT');
   await ensureColumn('users', 'is_system_admin', 'INTEGER NOT NULL DEFAULT 0');
   await ensureColumn('users', 'address', 'TEXT');
+  await ensureColumn('users', 'can_login', 'INTEGER NOT NULL DEFAULT 1');
   await ensureColumn('users', 'last_login_at', 'TEXT');
   await ensureColumn('invitations', 'is_system_admin', 'INTEGER NOT NULL DEFAULT 0');
   await ensureColumn('organizations', 'slug', 'TEXT');

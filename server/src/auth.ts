@@ -78,6 +78,7 @@ interface UserRow {
   phone: string | null;
   custom_permissions_json: string | null;
   is_active: number;
+  can_login: number;
   org_name: string;
   org_slug: string | null;
   org_type: string;
@@ -88,7 +89,7 @@ interface UserRow {
 export async function loadAuthUserById(userId: string): Promise<AuthUser | null> {
   const row = await db.get<UserRow>(
     `SELECT u.id, u.org_id, u.name, u.email, u.role, u.is_system_admin, u.title, u.phone,
-            u.custom_permissions_json, u.is_active,
+            u.custom_permissions_json, u.is_active, u.can_login,
             o.name AS org_name, o.slug AS org_slug, o.org_type, o.org_number, o.role_permissions_json
      FROM users u
      JOIN organizations o ON o.id = u.org_id
@@ -96,7 +97,7 @@ export async function loadAuthUserById(userId: string): Promise<AuthUser | null>
     userId
   );
 
-  if (!row || !row.is_active) return null;
+  if (!row || !row.is_active || !row.can_login) return null;
 
   const isSystemAdmin = Boolean(row.is_system_admin) || row.role === 'admin';
   const permissions = resolveUserPermissions(

@@ -88,6 +88,7 @@ export const UsersPage: React.FC = () => {
     address: string;
     newPassword: string;
     isActive: boolean;
+    canLogin: boolean;
     grant: PermissionId[];
     revoke: PermissionId[];
   } | null>(null);
@@ -179,6 +180,7 @@ export const UsersPage: React.FC = () => {
       address: u.address || '',
       newPassword: '',
       isActive: u.isActive,
+      canLogin: u.canLogin ?? true,
       grant: [...u.customPermissions.grant],
       revoke: [...u.customPermissions.revoke],
     });
@@ -251,6 +253,7 @@ export const UsersPage: React.FC = () => {
           address: editForm.address,
           newPassword: editForm.newPassword.trim() || undefined,
           isActive: editForm.isActive,
+          canLogin: editForm.canLogin,
           customPermissions: {
             grant: editForm.grant,
             revoke: editForm.revoke,
@@ -322,12 +325,12 @@ export const UsersPage: React.FC = () => {
     new Set(data.permissionsCatalog.map((p) => p.group))
   );
   const boardRoles = data.roles.filter((r) => r.id !== 'admin');
-  const activeSystemAdmins = data.users.filter((u) => u.isActive && u.isSystemAdmin);
+  const activeSystemAdmins = data.users.filter((u) => u.isActive && u.canLogin && u.isSystemAdmin);
   const activeChairs = data.users.filter((u) => u.isActive && u.role === 'chair');
   const isOnlyActiveChair = (u: OrgUser) =>
     u.isActive && u.role === 'chair' && activeChairs.length <= 1;
   const isOnlyActiveSysAdmin = (u: OrgUser) =>
-    u.isActive && u.isSystemAdmin && activeSystemAdmins.length <= 1;
+    u.isActive && u.canLogin && u.isSystemAdmin && activeSystemAdmins.length <= 1;
 
   return (
     <div className="space-y-6">
@@ -528,15 +531,25 @@ export const UsersPage: React.FC = () => {
                           )}
                         </td>
                         <td className="py-4 px-4">
-                          <span
-                            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                              u.isActive
-                                ? 'bg-emerald-50 text-emerald-800'
-                                : 'bg-red-50 text-red-700'
-                            }`}
-                          >
-                            {u.isActive ? 'Aktiv' : 'Inaktiverad'}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span
+                              className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                                u.isActive
+                                  ? 'bg-emerald-50 text-emerald-800'
+                                  : 'bg-red-50 text-red-700'
+                              }`}
+                            >
+                              {u.isActive ? 'Aktiv' : 'Inaktiverad'}
+                            </span>
+                            {u.isActive && !u.canLogin && (
+                              <span
+                                title="Användaren är aktiv i föreningen men inloggning till Digitalt Styrelserum är avstängd"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+                              >
+                                Inloggning av
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="py-4 px-4 text-xs text-slate-600 whitespace-nowrap">
                           {u.lastLoginAt ? (
@@ -1158,22 +1171,41 @@ export const UsersPage: React.FC = () => {
                 </div>
               </label>
 
-              <label
-                className={`flex items-center gap-2.5 text-sm font-medium ${
-                  isOnlyActiveChair(editingUser) || isOnlyActiveSysAdmin(editingUser)
-                    ? 'text-slate-400 cursor-not-allowed'
-                    : 'text-slate-700 cursor-pointer'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={editForm.isActive}
-                  disabled={isOnlyActiveChair(editingUser) || isOnlyActiveSysAdmin(editingUser)}
-                  onChange={(e) => setEditForm({ ...editForm, isActive: e.target.checked })}
-                  className="rounded border-slate-300 text-[#0D2C2B] disabled:opacity-50"
-                />
-                Kontot är aktivt (avmarkera för att stänga av inloggning utan att radera historik)
-              </label>
+              <div className="space-y-2.5">
+                <label
+                  className={`flex items-center gap-2.5 text-sm font-medium ${
+                    isOnlyActiveChair(editingUser) || isOnlyActiveSysAdmin(editingUser)
+                      ? 'text-slate-400 cursor-not-allowed'
+                      : 'text-slate-700 cursor-pointer'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editForm.isActive}
+                    disabled={isOnlyActiveChair(editingUser) || isOnlyActiveSysAdmin(editingUser)}
+                    onChange={(e) => setEditForm({ ...editForm, isActive: e.target.checked })}
+                    className="rounded border-slate-300 text-[#0D2C2B] disabled:opacity-50"
+                  />
+                  Aktiv i föreningen (visas på hemsidan och i aktiva listor)
+                </label>
+
+                <label
+                  className={`flex items-center gap-2.5 text-sm font-medium ${
+                    isOnlyActiveSysAdmin(editingUser)
+                      ? 'text-slate-400 cursor-not-allowed'
+                      : 'text-slate-700 cursor-pointer'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={editForm.canLogin}
+                    disabled={isOnlyActiveSysAdmin(editingUser)}
+                    onChange={(e) => setEditForm({ ...editForm, canLogin: e.target.checked })}
+                    className="rounded border-slate-300 text-[#0D2C2B] disabled:opacity-50"
+                  />
+                  Tillåt inloggning i Digitalt Styrelserum (avmarkera för att stänga av inloggning utan att inaktivera användaren)
+                </label>
+              </div>
 
               {/* Individual Permission Overrides */}
               {!editForm.isSystemAdmin && editForm.role !== 'chair' && (

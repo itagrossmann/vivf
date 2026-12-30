@@ -149,6 +149,7 @@ export interface OrgUser {
   phone: string | null;
   address?: string | null;
   isActive: boolean;
+  canLogin: boolean;
   lastLoginAt?: string | null;
   createdAt: string;
   customPermissions: {
