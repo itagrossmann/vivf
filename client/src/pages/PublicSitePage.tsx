@@ -27,7 +27,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { apiRequest, formatDateSv, formatFileSize } from '../api';
+import { apiRequest, formatDateSv } from '../api';
 import { useAuth } from '../context/AuthContext';
 import type {
   WebsiteArchiveLink,
@@ -310,7 +310,7 @@ export const PublicSitePage: React.FC = () => {
     );
   }
 
-  const { organization, settings, news, faqs, boardContacts, archiveLinks, publicDocuments } = site;
+  const { organization, settings, news, faqs, boardContacts, archiveLinks } = site;
   const isBoardEditor = user && user.orgId === organization.id && hasPermission('website:manage');
 
   const navLinks: Array<{ id: SiteSection; label: string; icon: React.FC<{ className?: string }> }> =
@@ -786,33 +786,6 @@ export const PublicSitePage: React.FC = () => {
                 );
               })}
 
-              {/* Also list any extra public documents from Styrelserum's archive not already in Stadgar/Årsarkiv */}
-              {publicDocuments
-                .filter((pd) => !archiveLinks.some((al) => al.document_id === pd.id))
-                .map((pd) => (
-                  <div
-                    key={pd.id}
-                    className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50/60"
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="h-10 w-10 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
-                        <FileText className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <div className="font-semibold text-sm text-slate-900">{pd.title}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">
-                          {pd.folder} · {pd.file_name} ({formatFileSize(pd.file_size)})
-                        </div>
-                      </div>
-                    </div>
-                    <a
-                      href={`/api/public/sites/${organization.slug}/documents/${pd.id}/download`}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold shrink-0 w-fit"
-                    >
-                      <Download className="h-3.5 w-3.5" /> Ladda ner
-                    </a>
-                  </div>
-                ))}
             </div>
           </div>
 
