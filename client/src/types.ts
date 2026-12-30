@@ -150,6 +150,10 @@ export interface OrgUser {
   address?: string | null;
   isActive: boolean;
   canLogin: boolean;
+  showEmailPublic: boolean;
+  showTitlePublic: boolean;
+  showPhonePublic: boolean;
+  showAddressPublic: boolean;
   lastLoginAt?: string | null;
   createdAt: string;
   customPermissions: {

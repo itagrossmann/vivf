@@ -1625,9 +1625,11 @@ export const PublicSitePage: React.FC = () => {
                   key={member.id}
                   className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-1.5"
                 >
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                    {member.role_title}
-                  </div>
+                  {member.role_title && (
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                      {member.role_title}
+                    </div>
+                  )}
                   <div className="font-display font-bold text-base text-slate-900">
                     {member.name}
                   </div>

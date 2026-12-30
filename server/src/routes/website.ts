@@ -51,8 +51,13 @@ async function getActiveBoardContacts(orgId: string) {
     title: string | null;
     phone: string | null;
     address: string | null;
+    show_email_public: number;
+    show_title_public: number;
+    show_phone_public: number;
+    show_address_public: number;
   }>(
-    `SELECT id, name, email, role, title, phone, address
+    `SELECT id, name, email, role, title, phone, address,
+            show_email_public, show_title_public, show_phone_public, show_address_public
      FROM users
      WHERE org_id = ? AND is_active = 1
      ORDER BY name ASC`,
@@ -68,11 +73,13 @@ async function getActiveBoardContacts(orgId: string) {
     .map((u, idx) => ({
       id: u.id,
       sort_order: idx + 1,
-      role_title: (u.title && u.title.trim()) || ROLE_FALLBACK_LABELS[u.role] || 'Styrelsemedlem',
+      role_title: u.show_title_public
+        ? (u.title && u.title.trim()) || ROLE_FALLBACK_LABELS[u.role] || 'Styrelsemedlem'
+        : '',
       name: u.name,
-      phone: u.phone || null,
-      email: u.email || null,
-      address: u.address || null,
+      phone: u.show_phone_public && u.phone ? u.phone : null,
+      email: u.show_email_public && u.email ? u.email : null,
+      address: u.show_address_public && u.address ? u.address : null,
     }));
 }
 

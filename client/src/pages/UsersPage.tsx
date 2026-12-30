@@ -89,6 +89,10 @@ export const UsersPage: React.FC = () => {
     newPassword: string;
     isActive: boolean;
     canLogin: boolean;
+    showEmailPublic: boolean;
+    showTitlePublic: boolean;
+    showPhonePublic: boolean;
+    showAddressPublic: boolean;
     grant: PermissionId[];
     revoke: PermissionId[];
   } | null>(null);
@@ -181,6 +185,10 @@ export const UsersPage: React.FC = () => {
       newPassword: '',
       isActive: u.isActive,
       canLogin: u.canLogin ?? true,
+      showEmailPublic: u.showEmailPublic ?? false,
+      showTitlePublic: u.showTitlePublic ?? true,
+      showPhonePublic: u.showPhonePublic ?? false,
+      showAddressPublic: u.showAddressPublic ?? false,
       grant: [...u.customPermissions.grant],
       revoke: [...u.customPermissions.revoke],
     });
@@ -254,6 +262,10 @@ export const UsersPage: React.FC = () => {
           newPassword: editForm.newPassword.trim() || undefined,
           isActive: editForm.isActive,
           canLogin: editForm.canLogin,
+          showEmailPublic: editForm.showEmailPublic,
+          showTitlePublic: editForm.showTitlePublic,
+          showPhonePublic: editForm.showPhonePublic,
+          showAddressPublic: editForm.showAddressPublic,
           customPermissions: {
             grant: editForm.grant,
             revoke: editForm.revoke,
@@ -1068,9 +1080,22 @@ export const UsersPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    E-postadress
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-sm font-medium text-slate-700">
+                      E-postadress
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={editForm.showEmailPublic}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, showEmailPublic: e.target.checked })
+                        }
+                        className="rounded border-slate-300 text-[#0D2C2B]"
+                      />
+                      Visa på hemsidan
+                    </label>
+                  </div>
                   <input
                     type="email"
                     required
@@ -1104,9 +1129,22 @@ export const UsersPage: React.FC = () => {
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Befattning
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-sm font-medium text-slate-700">
+                      Befattning
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={editForm.showTitlePublic}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, showTitlePublic: e.target.checked })
+                        }
+                        className="rounded border-slate-300 text-[#0D2C2B]"
+                      />
+                      Visa på hemsidan
+                    </label>
+                  </div>
                   <input
                     type="text"
                     value={editForm.title}
@@ -1115,7 +1153,20 @@ export const UsersPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1">Telefon</label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-sm font-medium text-slate-700">Telefon</label>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={editForm.showPhonePublic}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, showPhonePublic: e.target.checked })
+                        }
+                        className="rounded border-slate-300 text-[#0D2C2B]"
+                      />
+                      Visa på hemsidan
+                    </label>
+                  </div>
                   <input
                     type="tel"
                     value={editForm.phone}
@@ -1124,9 +1175,22 @@ export const UsersPage: React.FC = () => {
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-sm font-medium text-slate-700 mb-1">
-                    Adress (valfritt, visas på kontaktsidan)
-                  </label>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label className="block text-sm font-medium text-slate-700">
+                      Adress (valfritt)
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        checked={editForm.showAddressPublic}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, showAddressPublic: e.target.checked })
+                        }
+                        className="rounded border-slate-300 text-[#0D2C2B]"
+                      />
+                      Visa på hemsidan
+                    </label>
+                  </div>
                   <input
                     type="text"
                     value={editForm.address}

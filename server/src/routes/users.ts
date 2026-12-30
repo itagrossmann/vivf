@@ -39,10 +39,16 @@ usersRouter.get('/', requirePermission('users:view'), async (req, res) => {
     custom_permissions_json: string | null;
     is_active: number;
     can_login: number;
+    show_email_public: number;
+    show_title_public: number;
+    show_phone_public: number;
+    show_address_public: number;
     last_login_at: string | null;
     created_at: string;
   }>(
-    `SELECT id, name, email, role, is_system_admin, title, phone, address, custom_permissions_json, is_active, can_login, last_login_at, created_at
+    `SELECT id, name, email, role, is_system_admin, title, phone, address, custom_permissions_json,
+            is_active, can_login, show_email_public, show_title_public, show_phone_public, show_address_public,
+            last_login_at, created_at
      FROM users
      WHERE org_id = ?
      ORDER BY LOWER(name) ASC`,
@@ -76,6 +82,10 @@ usersRouter.get('/', requirePermission('users:view'), async (req, res) => {
         address: u.address,
         isActive: Boolean(u.is_active),
         canLogin: Boolean(u.can_login),
+        showEmailPublic: Boolean(u.show_email_public),
+        showTitlePublic: Boolean(u.show_title_public),
+        showPhonePublic: Boolean(u.show_phone_public),
+        showAddressPublic: Boolean(u.show_address_public),
         lastLoginAt: u.last_login_at,
         createdAt: u.created_at,
         customPermissions,
@@ -299,8 +309,14 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     is_system_admin: number;
     is_active: number;
     can_login: number;
+    show_email_public: number;
+    show_title_public: number;
+    show_phone_public: number;
+    show_address_public: number;
   }>(
-    'SELECT id, name, email, role, is_system_admin, is_active, can_login FROM users WHERE id = ? AND org_id = ?',
+    `SELECT id, name, email, role, is_system_admin, is_active, can_login,
+            show_email_public, show_title_public, show_phone_public, show_address_public
+     FROM users WHERE id = ? AND org_id = ?`,
     String(req.params.id),
     req.user!.orgId
   );
@@ -320,6 +336,10 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     address,
     isActive,
     canLogin,
+    showEmailPublic,
+    showTitlePublic,
+    showPhonePublic,
+    showAddressPublic,
     customPermissions,
     newPassword,
   } = req.body ?? {};
@@ -414,6 +434,15 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
         })
       : undefined;
 
+  const nextShowEmailPublic =
+    showEmailPublic !== undefined ? (showEmailPublic ? 1 : 0) : target.show_email_public;
+  const nextShowTitlePublic =
+    showTitlePublic !== undefined ? (showTitlePublic ? 1 : 0) : target.show_title_public;
+  const nextShowPhonePublic =
+    showPhonePublic !== undefined ? (showPhonePublic ? 1 : 0) : target.show_phone_public;
+  const nextShowAddressPublic =
+    showAddressPublic !== undefined ? (showAddressPublic ? 1 : 0) : target.show_address_public;
+
   await db.run(
     `UPDATE users
      SET name = COALESCE(?, name),
@@ -426,6 +455,10 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
          address = CASE WHEN ? = 1 THEN ? ELSE address END,
          is_active = ?,
          can_login = ?,
+         show_email_public = ?,
+         show_title_public = ?,
+         show_phone_public = ?,
+         show_address_public = ?,
          custom_permissions_json = COALESCE(?, custom_permissions_json)
      WHERE id = ? AND org_id = ?`,
     name ? String(name).trim() : null,
@@ -439,6 +472,10 @@ usersRouter.put('/:id', requirePermission('users:manage'), async (req, res) => {
     address ? String(address).trim() : null,
     nextActive,
     nextCanLogin,
+    nextShowEmailPublic,
+    nextShowTitlePublic,
+    nextShowPhonePublic,
+    nextShowAddressPublic,
     customJson ?? null,
     target.id,
     req.user!.orgId
