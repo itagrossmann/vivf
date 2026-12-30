@@ -22,7 +22,6 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest, formatDateSv, formatDateTimeSv, formatFileSize } from '../api';
-import { ExternalDocumentsPanel } from '../components/ExternalDocumentsPanel';
 import { useAuth } from '../context/AuthContext';
 import type {
   WebsiteArchiveLink,
@@ -47,7 +46,7 @@ interface WebsiteAdminPayload {
   media: WebsiteMediaItem[];
 }
 
-type CmsTab = 'general' | 'images' | 'news' | 'submissions' | 'faq' | 'welcome' | 'archive' | 'externalDocs';
+type CmsTab = 'general' | 'images' | 'news' | 'submissions' | 'faq' | 'welcome' | 'archive';
 
 export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mode = 'cms' }) => {
   const { refreshMe } = useAuth();
@@ -58,7 +57,7 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
   const [tab, setTab] = useState<CmsTab>(
     mode === 'submissions'
       ? 'submissions'
-      : ['news', 'faq', 'archive', 'externalDocs', 'images', 'general', 'welcome', 'submissions'].includes(initialTab)
+      : ['news', 'faq', 'archive', 'images', 'general', 'welcome', 'submissions'].includes(initialTab)
         ? initialTab
         : 'news'
   );
@@ -68,7 +67,7 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
       setTab('submissions');
     } else {
       const paramTab = searchParams.get('tab') as CmsTab | null;
-      if (paramTab && ['news', 'faq', 'archive', 'externalDocs', 'images', 'general', 'welcome'].includes(paramTab)) {
+      if (paramTab && ['news', 'faq', 'archive', 'images', 'general', 'welcome'].includes(paramTab)) {
         setTab(paramTab);
       } else if (tab === 'submissions') {
         setTab('news');
@@ -599,11 +598,6 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
             { id: 'news', label: `Nyheter (${data.news.length})`, icon: Newspaper },
             { id: 'faq', label: `FAQ (${data.faqs.length})`, icon: HelpCircle },
             { id: 'archive', label: 'Dokument', icon: FolderArchive },
-            {
-              id: 'externalDocs',
-              label: `Externa dokument (${data.publicDocuments.length})`,
-              icon: FolderArchive,
-            },
             { id: 'images', label: `Bilder (${data.media.length})`, icon: ImageIcon },
             { id: 'general', label: 'Allmänt', icon: Globe },
             { id: 'welcome', label: 'Välkomstbrev', icon: BookOpen },
@@ -840,7 +834,7 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
                 },
                 {
                   key: 'documentsImageUrl',
-                  label: 'Dokument & Årsarkiv',
+                  label: 'Dokument & Årsstämma',
                   desc: 'Omslagsbild för dokument- och årsmötessidan.',
                 },
                 {
@@ -1981,7 +1975,7 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
             <h2 className="font-display font-bold text-lg text-slate-900">
-              Dokument & Årsarkiv ({data.archiveLinks.length})
+              Dokument & Årsstämma ({data.archiveLinks.length})
             </h2>
             <button
               onClick={() => {
@@ -2011,8 +2005,8 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
               <div className="flex items-center justify-between">
                 <h3 className="font-display font-bold text-base text-slate-900">
                   {editingArchiveId
-                    ? 'Redigera dokument i Stadgar / Årsarkiv'
-                    : 'Lägg till dokument i Stadgar / Årsarkiv'}
+                    ? 'Redigera dokument i Övrigt / Årsstämma'
+                    : 'Lägg till dokument i Övrigt / Årsstämma'}
                 </h3>
                 <button
                   type="button"
@@ -2038,8 +2032,8 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
                     }
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
                   >
-                    <option value="arsarkiv">Årsarkiv</option>
-                    <option value="stadgar">Stadgar & riktlinjer</option>
+                    <option value="arsarkiv">Årsstämma</option>
+                    <option value="stadgar">Övrigt</option>
                   </select>
                 </div>
                 {archiveForm.section === 'arsarkiv' && (
@@ -2155,7 +2149,7 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 text-xs">
                       <span className="px-2 py-0.5 rounded-full bg-slate-100 font-bold text-slate-700">
-                        {link.section === 'stadgar' ? 'Stadgar & Riktlinjer' : `Årsarkiv ${link.year}`}
+                        {link.section === 'stadgar' ? 'Övrigt' : `Årsstämma ${link.year}`}
                       </span>
                       {link.document_id && (
                         <span className="text-emerald-700 font-semibold">Kopplad uppladdad fil</span>
@@ -2208,9 +2202,6 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
           </div>
         </div>
       )}
-
-      {/* ==================== TAB 7: EXTERNAL DOCUMENTS ==================== */}
-      {tab === 'externalDocs' && <ExternalDocumentsPanel onDocumentsChanged={loadAdmin} />}
     </div>
   );
 };

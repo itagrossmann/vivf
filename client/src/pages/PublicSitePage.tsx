@@ -316,7 +316,7 @@ export const PublicSitePage: React.FC = () => {
   const navLinks: Array<{ id: SiteSection; label: string; icon: React.FC<{ className?: string }> }> =
     [
       { id: 'hem', label: 'Hem & Nyheter', icon: Home },
-      { id: 'dokument', label: 'Dokument & Årsarkiv', icon: FolderArchive },
+      { id: 'dokument', label: 'Dokument & Årsstämma', icon: FolderArchive },
       ...(settings.address_form_enabled
         ? [{ id: 'adress' as const, label: 'Ändra uppgifter', icon: UserCheck }]
         : []),
@@ -500,7 +500,7 @@ export const PublicSitePage: React.FC = () => {
                     className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/12 hover:bg-white/18 border border-white/20 text-white font-semibold text-sm transition-colors cursor-pointer"
                   >
                     <FolderArchive className="h-4 w-4" />
-                    Dokument & Årsarkiv
+                    Dokument & Årsstämma
                   </button>
                   <button
                     onClick={() => navigateSection('faq')}
@@ -718,7 +718,7 @@ export const PublicSitePage: React.FC = () => {
               <>
                 <img
                   src={settings.documents_image_url}
-                  alt="Dokument & Årsarkiv"
+                  alt="Dokument & Årsstämma"
                   className="absolute inset-0 w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-r from-[#09201F]/90 via-[#0D2C2B]/75 to-[#0D2C2B]/45" />
@@ -729,7 +729,7 @@ export const PublicSitePage: React.FC = () => {
                 Handlingar & Protokoll
               </p>
               <h1 className="font-display text-3xl font-bold mt-1">
-                Dokument & Årsarkiv
+                Dokument & Årsstämma
               </h1>
               <p className="text-sm text-emerald-100/85 mt-1.5">
                 Här samlar vi föreningens stadgar, riktlinjer samt kallelser, verksamhetsberättelser,
@@ -742,7 +742,7 @@ export const PublicSitePage: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 bg-slate-50/60">
               <h2 className="font-display font-bold text-base text-slate-900">
-                Stadgar, avgifter & riktlinjer
+                Övrigt
               </h2>
             </div>
             <div className="divide-y divide-slate-100">
@@ -820,7 +820,7 @@ export const PublicSitePage: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/60">
               <h2 className="font-display font-bold text-base text-slate-900">
-                Årsstämmor & Årsarkiv
+                Årsstämma
               </h2>
               {archiveYears.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
@@ -842,7 +842,7 @@ export const PublicSitePage: React.FC = () => {
 
             {yearLinks.length === 0 ? (
               <div className="p-8 text-center text-sm text-slate-500">
-                Inga handlingar upplagda i årsarkivet ännu.
+                Inga årsstämmohandlingar upplagda ännu.
               </div>
             ) : (
               <div className="divide-y divide-slate-100">
