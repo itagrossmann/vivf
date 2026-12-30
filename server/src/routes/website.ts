@@ -949,6 +949,45 @@ websiteAdminRouter.post('/archive', async (req, res) => {
   res.status(201).json({ id });
 });
 
+websiteAdminRouter.put('/archive/:id', async (req, res) => {
+  const { section, year, title, description, url, documentId } = req.body ?? {};
+  if (title !== undefined && !String(title).trim()) {
+    res.status(400).json({ error: 'Ange titel för dokumentlänken.' });
+    return;
+  }
+  const safeSection = section === 'stadgar' ? 'stadgar' : section === 'arsarkiv' ? 'arsarkiv' : null;
+  const nextYear =
+    safeSection === 'stadgar'
+      ? null
+      : year !== undefined
+        ? String(year).trim() || String(new Date().getFullYear())
+        : null;
+
+  await db.run(
+    `UPDATE website_archive_links
+     SET section = COALESCE(?, section),
+         year = CASE WHEN ? = 1 THEN ? ELSE year END,
+         title = COALESCE(?, title),
+         description = CASE WHEN ? = 1 THEN ? ELSE description END,
+         url = CASE WHEN ? = 1 THEN ? ELSE url END,
+         document_id = CASE WHEN ? = 1 THEN ? ELSE document_id END
+     WHERE id = ? AND org_id = ?`,
+    safeSection,
+    safeSection !== null || year !== undefined ? 1 : 0,
+    nextYear,
+    title !== undefined ? String(title).trim() : null,
+    description !== undefined ? 1 : 0,
+    description ? String(description).trim() : null,
+    url !== undefined ? 1 : 0,
+    url ? String(url).trim() : null,
+    documentId !== undefined ? 1 : 0,
+    documentId ? String(documentId).trim() : null,
+    String(req.params.id),
+    req.user!.orgId
+  );
+  res.json({ ok: true });
+});
+
 websiteAdminRouter.delete('/archive/:id', async (req, res) => {
   await db.run(
     'DELETE FROM website_archive_links WHERE id = ? AND org_id = ?',

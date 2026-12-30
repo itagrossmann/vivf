@@ -128,6 +128,8 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
 
   // Archive link form
   const [showArchiveForm, setShowArchiveForm] = useState(false);
+  const [editingArchiveId, setEditingArchiveId] = useState<string | null>(null);
+  const [uploadingArchiveFile, setUploadingArchiveFile] = useState(false);
   const [archiveForm, setArchiveForm] = useState({
     section: 'arsarkiv' as 'stadgar' | 'arsarkiv',
     year: String(new Date().getFullYear()),
@@ -369,18 +371,27 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
   };
 
   // Archive link handlers
-  const handleAddArchive = async (e: React.FormEvent) => {
+  const handleSaveArchive = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await apiRequest('/api/website/archive', {
-        method: 'POST',
-        body: JSON.stringify({
-          ...archiveForm,
-          documentId: archiveForm.documentId || null,
-          url: archiveForm.url || null,
-        }),
-      });
+      const payload = {
+        ...archiveForm,
+        documentId: archiveForm.documentId || null,
+        url: archiveForm.url || null,
+      };
+      if (editingArchiveId) {
+        await apiRequest(`/api/website/archive/${editingArchiveId}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+      } else {
+        await apiRequest('/api/website/archive', {
+          method: 'POST',
+          body: JSON.stringify(payload),
+        });
+      }
       setShowArchiveForm(false);
+      setEditingArchiveId(null);
       setArchiveForm({
         section: archiveForm.section,
         year: archiveForm.year,
@@ -390,10 +401,61 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
         documentId: '',
       });
       await loadAdmin();
-      notify('ok', 'Dokumentlänk tillagd på hemsidan.');
+      notify('ok', editingArchiveId ? 'Dokumentet har uppdaterats.' : 'Dokumentlänk tillagd på hemsidan.');
     } catch (err) {
-      notify('err', err instanceof Error ? err.message : 'Kunde inte lägga till länk.');
+      notify('err', err instanceof Error ? err.message : 'Kunde inte spara dokumentet.');
     }
+  };
+
+  const handleUploadArchiveFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingArchiveFile(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('title', archiveForm.title.trim() || file.name.replace(/\.[^.]+$/, ''));
+      fd.append('description', archiveForm.description.trim());
+      fd.append('folder', archiveForm.section === 'stadgar' ? 'Stadgar' : 'Årsmöte');
+      fd.append('accessLevel', 'all');
+
+      const res = await fetch('/api/documents', {
+        method: 'POST',
+        credentials: 'include',
+        body: fd,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(json.error || 'Kunde inte ladda upp filen.');
+      }
+      const newDocId = json.document?.id as string | undefined;
+      await loadAdmin();
+      setArchiveForm((prev) => ({
+        ...prev,
+        title: prev.title.trim() ? prev.title : file.name.replace(/\.[^.]+$/, ''),
+        documentId: newDocId || prev.documentId,
+      }));
+      notify('ok', `Filen "${file.name}" laddades upp och kopplades till dokumentet.`);
+    } catch (err) {
+      notify('err', err instanceof Error ? err.message : 'Kunde inte ladda upp filen.');
+    } finally {
+      setUploadingArchiveFile(false);
+      e.target.value = '';
+    }
+  };
+
+  const startEditArchive = (link: WebsiteArchiveLink) => {
+    setEditingArchiveId(link.id);
+    setArchiveForm({
+      section: link.section,
+      year: link.year || String(new Date().getFullYear()),
+      title: link.title,
+      description: link.description || '',
+      url: link.url || '',
+      documentId: link.document_id || '',
+    });
+    setShowArchiveForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleMoveArchive = async (link: WebsiteArchiveLink, direction: -1 | 1) => {
@@ -1922,7 +1984,18 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
               Dokument & Årsarkiv ({data.archiveLinks.length})
             </h2>
             <button
-              onClick={() => setShowArchiveForm(true)}
+              onClick={() => {
+                setEditingArchiveId(null);
+                setArchiveForm({
+                  section: 'arsarkiv',
+                  year: String(new Date().getFullYear()),
+                  title: '',
+                  description: '',
+                  url: '',
+                  documentId: '',
+                });
+                setShowArchiveForm(true);
+              }}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0D2C2B] text-white text-xs font-semibold hover:bg-[#144341] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
@@ -1932,16 +2005,21 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
 
           {showArchiveForm && (
             <form
-              onSubmit={handleAddArchive}
+              onSubmit={handleSaveArchive}
               className="bg-white rounded-2xl border-2 border-emerald-700/25 p-6 shadow-sm space-y-4"
             >
               <div className="flex items-center justify-between">
                 <h3 className="font-display font-bold text-base text-slate-900">
-                  Lägg till dokument i Stadgar / Årsarkiv
+                  {editingArchiveId
+                    ? 'Redigera dokument i Stadgar / Årsarkiv'
+                    : 'Lägg till dokument i Stadgar / Årsarkiv'}
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setShowArchiveForm(false)}
+                  onClick={() => {
+                    setShowArchiveForm(false);
+                    setEditingArchiveId(null);
+                  }}
                   className="p-1 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="h-4 w-4" />
@@ -2000,9 +2078,9 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
-                    Välj uppladdat externt dokument (från fliken Externa dokument)
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Välj uppladdat dokument eller ladda upp ny fil
                   </label>
                   <select
                     value={archiveForm.documentId}
@@ -2012,13 +2090,23 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
                     <option value="">Ingen kopplad fil (använd extern URL nedan)</option>
                     {data.publicDocuments.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.folder}: {d.title}
+                        {d.folder}: {d.title} ({d.file_name})
                       </option>
                     ))}
                   </select>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-semibold cursor-pointer">
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingArchiveFile ? 'Laddar upp fil...' : 'Ladda upp ny fil (PDF m.m.)'}
+                    <input
+                      type="file"
+                      disabled={uploadingArchiveFile}
+                      onChange={handleUploadArchiveFile}
+                      className="hidden"
+                    />
+                  </label>
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  <label className="block text-xs font-semibold text-slate-600 mb-2">
                     Eller extern PDF-/webblänk
                   </label>
                   <input
@@ -2033,16 +2121,20 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setShowArchiveForm(false)}
+                  onClick={() => {
+                    setShowArchiveForm(false);
+                    setEditingArchiveId(null);
+                  }}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
                 >
                   Avbryt
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#0D2C2B] text-white text-xs font-semibold hover:bg-[#144341] cursor-pointer"
+                  disabled={uploadingArchiveFile}
+                  className="px-5 py-2 rounded-xl bg-[#0D2C2B] text-white text-xs font-semibold hover:bg-[#144341] disabled:opacity-60 cursor-pointer"
                 >
-                  Lägg till i arkivet
+                  {editingArchiveId ? 'Spara ändringar' : 'Lägg till i arkivet'}
                 </button>
               </div>
             </form>
@@ -2075,6 +2167,14 @@ export const WebsiteCmsPage: React.FC<{ mode?: 'cms' | 'submissions' }> = ({ mod
                     )}
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => startEditArchive(link)}
+                      title="Redigera dokument"
+                      className="p-1.5 rounded-lg text-slate-400 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer"
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </button>
                     <button
                       type="button"
                       disabled={gIdx <= 0}
