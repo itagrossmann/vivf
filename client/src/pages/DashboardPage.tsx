@@ -7,11 +7,9 @@ import {
   CheckCircle2,
   Clock,
   FileSignature,
-  FolderArchive,
   Inbox,
   Plus,
   Save,
-  Users,
 } from 'lucide-react';
 import { apiRequest, formatDateSv, formatDateTimeSv } from '../api';
 import { useAuth } from '../context/AuthContext';
@@ -120,85 +118,8 @@ export const DashboardPage: React.FC = () => {
           Hej {user?.name.split(' ')[0]}!
         </h1>
         <p className="text-sm text-slate-600 mt-1">
-          Här är en överblick över nya inkomna ärenden, kommande styrelsemöten och protokoll att justera.
+          Här är en överblick över kommande styrelsemöten och nya inkomna ärenden.
         </p>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Link
-          to="/app/submissions"
-          className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-amber-400 transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Nya inkomna ärenden
-            </span>
-            <Inbox className="h-5 w-5 text-amber-600" />
-          </div>
-          <div className="mt-3 font-display text-3xl font-bold text-slate-900">
-            {data.stats.newSubmissionsCount}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Totalt {data.stats.totalSubmissionsCount} inkomna ärenden & frågor
-          </p>
-        </Link>
-
-        <Link
-          to="/app/meetings"
-          className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-amber-300 transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Protokoll för justering
-            </span>
-            <FileSignature className="h-5 w-5 text-amber-600" />
-          </div>
-          <div className="mt-3 font-display text-3xl font-bold text-slate-900">
-            {data.stats.pendingApprovalCount}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {data.stats.approvedMinutesCount} färdigjusterade protokoll
-          </p>
-        </Link>
-
-        <Link
-          to="/app/website?tab=externalDocs"
-          className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-emerald-300 transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Tillgängliga dokument
-            </span>
-            <FolderArchive className="h-5 w-5 text-sky-700" />
-          </div>
-          <div className="mt-3 font-display text-3xl font-bold text-slate-900">
-            {data.stats.documentCount}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {hasPermission('documents:restricted')
-              ? 'Inkl. begränsade dokument'
-              : 'Styrelse- & allmänna dokument'}
-          </p>
-        </Link>
-
-        <Link
-          to="/app/users"
-          className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs hover:border-emerald-300 transition-colors"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Aktiva användare
-            </span>
-            <Users className="h-5 w-5 text-emerald-700" />
-          </div>
-          <div className="mt-3 font-display text-3xl font-bold text-slate-900">
-            {data.stats.activeUsersCount}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Styrelsemedlemmar & revisorer
-          </p>
-        </Link>
       </div>
 
       {/* Main Content */}

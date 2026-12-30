@@ -12,15 +12,18 @@ dashboardRouter.get('/summary', async (req, res) => {
   const user = req.user!;
   const orgId = user.orgId;
 
+  const todaySv = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Stockholm' });
+
   const upcomingMeetings = await db.all(
     `SELECT m.*,
             (SELECT COUNT(*) FROM agenda_items ai WHERE ai.meeting_id = m.id) AS agenda_count,
             (SELECT COUNT(*) FROM documents d WHERE d.meeting_id = m.id) AS doc_count
      FROM meetings m
-     WHERE m.org_id = ? AND m.status IN ('planerat', 'pagande')
+     WHERE m.org_id = ? AND m.status IN ('planerat', 'pagande') AND m.date >= ?
      ORDER BY m.date ASC, m.start_time ASC
      LIMIT 5`,
-    orgId
+    orgId,
+    todaySv
   );
 
   const pendingMinutes = await db.all(
@@ -80,8 +83,9 @@ dashboardRouter.get('/summary', async (req, res) => {
   const upcomingCount =
     (
       await db.get<{ c: number }>(
-        "SELECT COUNT(*) AS c FROM meetings WHERE org_id = ? AND status IN ('planerat', 'pagande')",
-        orgId
+        "SELECT COUNT(*) AS c FROM meetings WHERE org_id = ? AND status IN ('planerat', 'pagande') AND date >= ?",
+        orgId,
+        todaySv
       )
     )?.c ?? 0;
   const approvedMinutesCount =
